@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
+import AttachmentsGuideDetails from './AttachmentsGuideDetails';
 
 const STRGuide = () => {
   const [openStepsExecution, setOpenStepsExecution] = useState(false);
@@ -113,28 +114,14 @@ const STRGuide = () => {
           <List component='div' disablePadding>
             <ListItem sx={{ pl: 6 }}>
               <ListItemText
-                primary='As Embedded'
-                secondary='Inline images within the procedure or following sections.'
-              />
-            </ListItem>
-            <ListItem sx={{ pl: 6 }}>
-              <ListItemText
-                primary='As Link'
-                secondary='Bundle large files into a ZIP and link them from the STR.'
-              />
-            </ListItem>
-            <ListItem sx={{ pl: 6 }}>
-              <ListItemText
                 primary='Evidence Source'
                 secondary='Select whether attachments come from test steps, runs, or both.'
               />
             </ListItem>
-            <ListItem sx={{ pl: 6 }}>
-              <ListItemText
-                primary='Include Attachment Content'
-                secondary='Inline supported file types (Word) directly in the report.'
-              />
-            </ListItem>
+            <AttachmentsGuideDetails
+              docLabel='STR'
+              placement='Inline images within the procedure or following sections.'
+            />
           </List>
         </Collapse>
       </List>

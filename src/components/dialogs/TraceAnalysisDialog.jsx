@@ -34,12 +34,27 @@ const defaultSelectedQueries = {
   sortBy: { 'req-test': 'query', 'test-req': 'query' },
 };
 
-const SORT_BY_TOOLTIP =
-  'Query: rows follow the order defined by the query itself. Suite: rows follow the suite order used in the generated test description.';
+// Requirement -> Test Case rows are ordered like the backlog; Test Case -> Requirement rows follow the suite order.
+const SORT_BY_OPTIONS = {
+  'req-test': {
+    value: 'backlog',
+    label: 'Backlog',
+    tooltip:
+      'Query: rows follow the order defined by the query itself. Backlog: requirements follow the backlog order (Stack Rank ascending, then ID ascending); the test cases linked to each requirement follow the suite order.',
+  },
+  'test-req': {
+    value: 'suite',
+    label: 'Suite',
+    tooltip:
+      'Query: rows follow the order defined by the query itself. Suite: rows follow the suite order used in the generated test description.',
+  },
+};
 const SORT_BY_DISABLED_TOOLTIP = 'Select a query to enable sorting.';
 
 export const SortByToggle = ({ direction, value, onChange, disabled }) => {
-  const isSuite = value === 'suite';
+  const option = SORT_BY_OPTIONS[direction] ?? SORT_BY_OPTIONS['test-req'];
+  // 'suite' is what Requirement -> Test Case saved before the Backlog option existed; it is generated as Backlog now.
+  const isOn = value === option.value || (direction === 'req-test' && value === 'suite');
   return (
     <Stack
       direction='row'
@@ -52,16 +67,16 @@ export const SortByToggle = ({ direction, value, onChange, disabled }) => {
       >
         Sort By
       </Typography>
-      <Tooltip title={disabled ? SORT_BY_DISABLED_TOOLTIP : SORT_BY_TOOLTIP}>
+      <Tooltip title={disabled ? SORT_BY_DISABLED_TOOLTIP : option.tooltip}>
         {/* span wrapper: Tooltip needs a non-disabled child to receive hover events */}
         <span>
           <AntdSwitch
-            checked={isSuite}
+            checked={isOn}
             disabled={disabled}
-            checkedChildren='Suite'
+            checkedChildren={option.label}
             unCheckedChildren='Query'
-            onChange={(checked) => onChange(direction, checked ? 'suite' : 'query')}
-            style={{ backgroundColor: isSuite ? colors.success : colors.info }}
+            onChange={(checked) => onChange(direction, checked ? option.value : 'query')}
+            style={{ backgroundColor: isOn ? colors.success : colors.info }}
             aria-label={`Sort by, ${direction}`}
           />
         </span>
