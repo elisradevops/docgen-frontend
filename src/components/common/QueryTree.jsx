@@ -20,7 +20,7 @@ const QUERY_TYPE_LABELS = {
   'openPcr-test': 'Open PCR to Test Case',
   'test-OpenPcr': 'Test Case to Open PCR',
   'test-associated': 'Linked Work Items',
-  'linked-mom': 'Linked MOM',
+  'related-items': 'Related Items',
 };
 
 const QueryTree = ({

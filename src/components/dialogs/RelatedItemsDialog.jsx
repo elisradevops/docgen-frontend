@@ -19,48 +19,49 @@ import {
 import { CiLink } from 'react-icons/ci';
 import QueryTree from '../common/QueryTree';
 import OverlayLoader from '../common/OverlayLoader';
+import { selectRelatedItemsQueries } from '../common/table/testContentRequestData';
 
 const defaultSelectedQueries = {
-  linkedMomMode: 'none',
-  linkedMomQuery: null,
+  relatedItemsMode: 'none',
+  relatedItemsQuery: null,
 };
 
-const LinkedMomDialog = observer(({ store, sharedQueries, prevLinkedMomRequest, onLinkedMomChange }) => {
+const RelatedItemsDialog = observer(({ store, sharedQueries, prevRelatedItemsRequest, onRelatedItemsChange }) => {
   const [openDialog, setOpenDialog] = useState(false);
-  const [linkedMomRequest, setLinkedMomRequest] = useState(prevLinkedMomRequest);
+  const [relatedItemsRequest, setRelatedItemsRequest] = useState(prevRelatedItemsRequest);
   const [queryTrees, setQueryTrees] = useState({
-    linkedMomTree: [],
+    relatedItemsTree: [],
   });
 
   useEffect(() => {
-    if (prevLinkedMomRequest) setLinkedMomRequest(prevLinkedMomRequest);
-  }, [prevLinkedMomRequest]);
+    if (prevRelatedItemsRequest) setRelatedItemsRequest(prevRelatedItemsRequest);
+  }, [prevRelatedItemsRequest]);
 
   useEffect(() => {
     if (!sharedQueries.acquiredTrees) return;
-    const { linkedMomQueries } = sharedQueries.acquiredTrees;
+    const relatedItemsQueries = selectRelatedItemsQueries(sharedQueries.acquiredTrees);
 
-    linkedMomQueries !== null
+    relatedItemsQueries !== null
       ? setQueryTrees({
-          linkedMomTree: linkedMomQueries?.linkedMomTree ? [linkedMomQueries.linkedMomTree] : [],
+          relatedItemsTree: relatedItemsQueries?.relatedItemsTree ? [relatedItemsQueries.relatedItemsTree] : [],
         })
       : setQueryTrees(defaultSelectedQueries);
   }, [sharedQueries.acquiredTrees]);
 
-  const onLinkedMomQuerySelected = (selectedQuery) => {
-    setLinkedMomRequest((prev) => ({ ...prev, linkedMomQuery: selectedQuery }));
+  const onRelatedItemsQuerySelected = (selectedQuery) => {
+    setRelatedItemsRequest((prev) => ({ ...prev, relatedItemsQuery: selectedQuery }));
   };
 
-  const linkedMomToggles = (
+  const relatedItemsToggles = (
     <Box>
-      <FormLabel id='include-linked-mom-radio'>Based On </FormLabel>
+      <FormLabel id='include-related-items-radio'>Based On </FormLabel>
       <RadioGroup
         defaultValue='none'
         row
-        name='include-linked-mom-radio'
-        value={linkedMomRequest.linkedMomMode}
+        name='include-related-items-radio'
+        value={relatedItemsRequest.relatedItemsMode}
         onChange={(event) => {
-          handleLinkedMomChange(event.target.value);
+          handleRelatedItemsChange(event.target.value);
         }}
       >
         <FormControlLabel
@@ -79,20 +80,20 @@ const LinkedMomDialog = observer(({ store, sharedQueries, prevLinkedMomRequest, 
           control={<Radio />}
           disabled={
             store.fetchLoadingState().sharedQueriesLoadingState ||
-            !queryTrees?.linkedMomTree ||
-            !(queryTrees?.linkedMomTree?.length > 0)
+            !queryTrees?.relatedItemsTree ||
+            !(queryTrees?.relatedItemsTree?.length > 0)
           }
         />
       </RadioGroup>
     </Box>
   );
 
-  const handleLinkedMomChange = (value) => {
+  const handleRelatedItemsChange = (value) => {
     if (value === 'query') {
-      setLinkedMomRequest((prev) => ({ ...prev, linkedMomMode: value }));
+      setRelatedItemsRequest((prev) => ({ ...prev, relatedItemsMode: value }));
     } //In case of None or Linked requirement
     else {
-      setLinkedMomRequest({ ...defaultSelectedQueries, linkedMomMode: value });
+      setRelatedItemsRequest({ ...defaultSelectedQueries, relatedItemsMode: value });
     }
   };
 
@@ -102,18 +103,18 @@ const LinkedMomDialog = observer(({ store, sharedQueries, prevLinkedMomRequest, 
 
   const handleClose = () => {
     // If query mode is selected but no query is chosen, reset to default
-    if (linkedMomRequest.linkedMomMode === 'query' && !linkedMomRequest.linkedMomQuery?.value) {
-      const resetRequest = { ...defaultSelectedQueries, linkedMomMode: 'none' };
-      onLinkedMomChange(resetRequest);
+    if (relatedItemsRequest.relatedItemsMode === 'query' && !relatedItemsRequest.relatedItemsQuery?.value) {
+      const resetRequest = { ...defaultSelectedQueries, relatedItemsMode: 'none' };
+      onRelatedItemsChange(resetRequest);
     } else {
-      onLinkedMomChange(linkedMomRequest);
+      onRelatedItemsChange(relatedItemsRequest);
     }
     setOpenDialog(false);
   };
 
   return (
     <>
-      <Tooltip title='Open Linked MOM Dialog'>
+      <Tooltip title='Open Related Items Dialog'>
         <Button
           variant='outlined'
           color='secondary'
@@ -124,11 +125,11 @@ const LinkedMomDialog = observer(({ store, sharedQueries, prevLinkedMomRequest, 
             whiteSpace: 'nowrap',
           }}
         >
-          Linked MOM
+          Related Items
         </Button>
       </Tooltip>
       <Dialog open={openDialog} onClose={handleClose}>
-        <DialogTitle>Linked MOM Selection</DialogTitle>
+        <DialogTitle>Related Items Selection</DialogTitle>
         <DialogContent aria-busy={store.fetchLoadingState().sharedQueriesLoadingState || undefined}>
           <Box sx={{ position: 'relative' }}>
             <OverlayLoader
@@ -141,20 +142,20 @@ const LinkedMomDialog = observer(({ store, sharedQueries, prevLinkedMomRequest, 
               alignItems='center'
               justifyContent='center'
             >
-              <Grid size={12}>{linkedMomToggles}</Grid>
+              <Grid size={12}>{relatedItemsToggles}</Grid>
               <Grid size={12}>
                 <Collapse
-                  in={linkedMomRequest.linkedMomMode === 'query'}
+                  in={relatedItemsRequest.relatedItemsMode === 'query'}
                   timeout='auto'
                   unmountOnExit
                 >
                   <Box>
                     <Typography variant='subtitle1'>Select a Query</Typography>
                     <QueryTree
-                      data={queryTrees.linkedMomTree}
-                      prevSelectedQuery={linkedMomRequest.linkedMomQuery}
-                      onSelectedQuery={onLinkedMomQuerySelected}
-                      queryType='linked-mom'
+                      data={queryTrees.relatedItemsTree}
+                      prevSelectedQuery={relatedItemsRequest.relatedItemsQuery}
+                      onSelectedQuery={onRelatedItemsQuerySelected}
+                      queryType='related-items'
                       isLoading={store.fetchLoadingState().sharedQueriesLoadingState}
                     />
                   </Box>
@@ -171,4 +172,4 @@ const LinkedMomDialog = observer(({ store, sharedQueries, prevLinkedMomRequest, 
   );
 });
 
-export default LinkedMomDialog;
+export default RelatedItemsDialog;

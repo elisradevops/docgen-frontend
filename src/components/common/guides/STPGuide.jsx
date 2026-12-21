@@ -49,7 +49,7 @@ const STPGuide = () => {
         </ListItem>
         <ListItem>
           <ListItemText
-            primary='Include Linked MOM'
+            primary='Include Related Items'
             secondary='Include linked Work Items in the STP document by relation or query.'
           />
         </ListItem>
