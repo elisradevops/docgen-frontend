@@ -86,7 +86,7 @@ const STDGuide = () => {
 
         <ListItem>
           <ListItemText
-            primary='Include Linked MOM'
+            primary='Include Related Items'
             secondary='Include linked Work Items in the STD document. These can be added either by relationship or by using queries.'
           />
         </ListItem>

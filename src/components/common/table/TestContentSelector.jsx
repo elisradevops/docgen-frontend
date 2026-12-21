@@ -24,7 +24,7 @@ import { deriveFieldList } from '../../../utils/traceColumnFields';
 import { observer } from 'mobx-react';
 import { validateQuery } from '../../../utils/queryValidation';
 import { toast } from 'react-toastify';
-import LinkedMomDialog from '../../dialogs/LinkedMomDialog';
+import RelatedItemsDialog from '../../dialogs/RelatedItemsDialog';
 import SettingsDisplay from '../SettingsDisplay';
 import SmartAutocomplete from '../SmartAutocomplete';
 import SectionCard from '../../layout/SectionCard';
@@ -32,7 +32,7 @@ import logger from '../../../utils/logger';
 import { suiteIdCollection } from '../../../utils/sessionPersistence';
 import useTabStatePersistence from '../../../hooks/useTabStatePersistence';
 import RestoreBackdrop from '../RestoreBackdrop';
-import { buildTestContentRequestData } from './testContentRequestData';
+import { buildTestContentRequestData, normalizeRelatedItemsRequest } from './testContentRequestData';
 import { describeColumnDrift, hasColumnDrift, pruneStaleFieldConfig } from '../../../utils/columnDrift';
 import ColumnDriftToast from '../ColumnDriftToast';
 
@@ -48,9 +48,9 @@ const defaultSelectedQueries = {
   sortBy: { 'req-test': 'query', 'test-req': 'query' },
 };
 
-const defaultLinkedMomRequest = {
-  linkedMomMode: 'none',
-  linkedMomQuery: null,
+const defaultRelatedItemsRequest = {
+  relatedItemsMode: 'none',
+  relatedItemsQuery: null,
 };
 
 const TestContentSelector = observer(
@@ -77,7 +77,7 @@ const TestContentSelector = observer(
     const [includeRequirements, setIncludeRequirements] = useState(false);
     const [includeCustomerId, setIncludeCustomerId] = useState(false);
 
-    const [linkedMomRequest, setLinkedMomRequest] = useState(defaultLinkedMomRequest);
+    const [relatedItemsRequest, setRelatedItemsRequest] = useState(defaultRelatedItemsRequest);
     const [traceAnalysisRequest, setTraceAnalysisRequest] = useState(defaultSelectedQueries);
     // isRestoring/restoreReady provided by useTabStatePersistence below
 
@@ -118,7 +118,7 @@ const TestContentSelector = observer(
             includeRequirements,
             includeCustomerId,
             traceAnalysisRequest,
-            linkedMomRequest,
+            relatedItemsRequest,
             isStpMode,
           }),
         },
@@ -138,7 +138,7 @@ const TestContentSelector = observer(
       includeRequirements,
       includeCustomerId,
       traceAnalysisRequest,
-      linkedMomRequest,
+      relatedItemsRequest,
       contentControlIndex,
       selectedTestSuites,
       selectedTestPlan.text,
@@ -271,21 +271,21 @@ const TestContentSelector = observer(
       [store.sharedQueries]
     );
 
-    const processLinkedMomRequest = useCallback(
+    const processRelatedItemsRequest = useCallback(
       (incoming) => {
         if (!incoming || !store.sharedQueries) return;
         const validated = { ...incoming };
-        if (incoming.linkedMomQuery && store.sharedQueries?.acquiredTrees?.linkedMomTree) {
-          const validLinkedMomQuery = validateQuery(
-            [store.sharedQueries.acquiredTrees.linkedMomTree],
-            incoming.linkedMomQuery
+        if (incoming.relatedItemsQuery && store.sharedQueries?.acquiredTrees?.relatedItemsTree) {
+          const validRelatedItemsQuery = validateQuery(
+            [store.sharedQueries.acquiredTrees.relatedItemsTree],
+            incoming.relatedItemsQuery
           );
-          if (!validLinkedMomQuery && incoming.linkedMomQuery) {
-            toast.warn(`Previously selected Linked MOM query "${incoming.linkedMomQuery.title}" not found or invalid`);
+          if (!validRelatedItemsQuery && incoming.relatedItemsQuery) {
+            toast.warn(`Previously selected Related Items query "${incoming.relatedItemsQuery.title}" not found or invalid`);
           }
-          validated.linkedMomQuery = validLinkedMomQuery;
+          validated.relatedItemsQuery = validRelatedItemsQuery;
         }
-        setLinkedMomRequest(validated);
+        setRelatedItemsRequest(validated);
       },
       [store.sharedQueries]
     );
@@ -333,7 +333,7 @@ const TestContentSelector = observer(
           } catch (e) { void e; }
           processGeneralSettings(dataToSave);
           processTraceAnalysisRequest(dataToSave.traceAnalysisRequest);
-          processLinkedMomRequest(dataToSave.linkedMomRequest);
+          processRelatedItemsRequest(normalizeRelatedItemsRequest(dataToSave));
           processTestSuiteSelections(dataToSave);
           savedDataRef.current = dataToSave;
           logger.debug(`[${selectorTag}] applySavedData: applied`);
@@ -347,7 +347,7 @@ const TestContentSelector = observer(
         processTestPlanSelection,
         processTestSuiteSelections,
         processTraceAnalysisRequest,
-        processLinkedMomRequest,
+        processRelatedItemsRequest,
         selectorTag,
         store.loadingState?.testSuiteListLoading,
       ]
@@ -364,7 +364,7 @@ const TestContentSelector = observer(
       setIncludeRequirements(false);
       setIncludeCustomerId(false);
       setTraceAnalysisRequest(defaultSelectedQueries);
-      setLinkedMomRequest(defaultLinkedMomRequest);
+      setRelatedItemsRequest(defaultRelatedItemsRequest);
       savedDataRef.current = null;
     }, []);
 
@@ -400,7 +400,7 @@ const TestContentSelector = observer(
       includeRequirements,
       includeCustomerId,
       traceAnalysisRequest,
-      linkedMomRequest,
+      relatedItemsRequest,
       editingMode,
       UpdateDocumentRequestObject,
       isRestoring,
@@ -424,7 +424,7 @@ const TestContentSelector = observer(
       try {
         logger.debug(`[${selectorTag}] Re-apply queries after sharedQueries ready`);
         processTraceAnalysisRequest(savedDataRef.current.traceAnalysisRequest);
-        processLinkedMomRequest(savedDataRef.current.linkedMomRequest);
+        processRelatedItemsRequest(normalizeRelatedItemsRequest(savedDataRef.current));
       } catch (e) { void e; }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectorTag, store.sharedQueries]);
@@ -559,14 +559,14 @@ const TestContentSelector = observer(
 
     // Clear handled by hook's onClearTabState
 
-    const linkedMomEnabled = linkedMomRequest?.linkedMomMode && linkedMomRequest.linkedMomMode !== 'none';
+    const relatedItemsEnabled = relatedItemsRequest?.relatedItemsMode && relatedItemsRequest.relatedItemsMode !== 'none';
     const traceAnalysisEnabled = traceAnalysisRequest?.traceAnalysisMode && traceAnalysisRequest.traceAnalysisMode !== 'none';
 
-    const linkedMomSummary = linkedMomEnabled
+    const relatedItemsSummary = relatedItemsEnabled
       ? [
-          linkedMomRequest.linkedMomMode === 'relation'
+          relatedItemsRequest.relatedItemsMode === 'relation'
             ? 'Include related MOMs'
-            : `Query: ${linkedMomRequest.linkedMomQuery?.value || 'Not selected'}`,
+            : `Query: ${relatedItemsRequest.relatedItemsQuery?.value || 'Not selected'}`,
         ]
       : undefined;
 
@@ -660,20 +660,20 @@ const TestContentSelector = observer(
           <Grid size={{ xs: 12, lg: 8 }}>
             <SectionCard
               title='Automation Queries'
-              description='Configure linked MOM and trace analysis queries to enrich the output.'
+              description='Configure related items and trace analysis queries to enrich the output.'
               compact
             >
               <Stack spacing={1.25}>
                 <SettingsDisplay
-                  title='Linked MOM'
-                  settings={linkedMomSummary || []}
+                  title='Related Items'
+                  settings={relatedItemsSummary || []}
                   emptyMessage='Use linked relations or queries to pull MOM data.'
                   actions={
-                    <LinkedMomDialog
+                    <RelatedItemsDialog
                       store={store}
                       sharedQueries={store.sharedQueries}
-                      prevLinkedMomRequest={linkedMomRequest}
-                      onLinkedMomChange={setLinkedMomRequest}
+                      prevRelatedItemsRequest={relatedItemsRequest}
+                      onRelatedItemsChange={setRelatedItemsRequest}
                     />
                   }
                 />
