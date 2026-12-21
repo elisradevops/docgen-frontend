@@ -61,6 +61,18 @@ describe('TraceAnalysisDialog trigger (closed-dialog smoke test)', () => {
   });
 });
 
+// SortByToggle has no hooks, so it can be called directly; walk the returned element tree for the switch.
+const findSwitchProps = (node) => {
+  if (!node || typeof node !== 'object') return undefined;
+  if (typeof node.props?.onChange === 'function' && node.props?.checkedChildren !== undefined) return node.props;
+  const children = node.props?.children;
+  for (const child of Array.isArray(children) ? children : [children]) {
+    const found = findSwitchProps(child);
+    if (found) return found;
+  }
+  return undefined;
+};
+
 describe('SortByToggle', () => {
   test('renders the Query/Suite switch labels', () => {
     const markup = renderToStaticMarkup(
@@ -74,7 +86,59 @@ describe('SortByToggle', () => {
 
     expect(markup).toContain('Sort By');
     expect(markup).toContain('Query');
+    expect(markup).toContain('Backlog');
+    expect(markup).not.toContain('Suite');
+  });
+
+  test('keeps the Query/Suite labels for the Test Case to Requirement direction', () => {
+    const markup = renderToStaticMarkup(
+      <SortByToggle
+        direction='test-req'
+        value='query'
+        onChange={vi.fn()}
+        disabled={false}
+      />
+    );
+
     expect(markup).toContain('Suite');
+    expect(markup).not.toContain('Backlog');
+  });
+
+  test('Requirement to Test Case reports "backlog" when switched on and "query" when switched off', () => {
+    const onChange = vi.fn();
+    const switchProps = findSwitchProps(
+      SortByToggle({ direction: 'req-test', value: 'query', onChange, disabled: false })
+    );
+
+    switchProps.onChange(true);
+    switchProps.onChange(false);
+
+    expect(onChange).toHaveBeenNthCalledWith(1, 'req-test', 'backlog');
+    expect(onChange).toHaveBeenNthCalledWith(2, 'req-test', 'query');
+  });
+
+  test('Test Case to Requirement still reports "suite" when switched on', () => {
+    const onChange = vi.fn();
+    const switchProps = findSwitchProps(
+      SortByToggle({ direction: 'test-req', value: 'query', onChange, disabled: false })
+    );
+
+    switchProps.onChange(true);
+
+    expect(onChange).toHaveBeenCalledWith('test-req', 'suite');
+  });
+
+  test('a Requirement to Test Case value saved as "suite" shows as Backlog (on)', () => {
+    const markup = renderToStaticMarkup(
+      <SortByToggle
+        direction='req-test'
+        value='suite'
+        onChange={vi.fn()}
+        disabled={false}
+      />
+    );
+
+    expect(markup).toContain('ant-switch-checked');
   });
 
   test('reflects the checked state for "suite" vs "query"', () => {

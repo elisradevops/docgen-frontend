@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
+import AttachmentsGuideDetails from './AttachmentsGuideDetails';
 
 const STDGuide = () => {
   const [openAttachments, setOpenAttachments] = useState(false);
@@ -45,24 +46,10 @@ const STDGuide = () => {
         </ListItemButton>
         <Collapse in={openAttachments} timeout='auto' unmountOnExit>
           <List component='div' disablePadding>
-            <ListItem sx={{ pl: 6 }}>
-              <ListItemText
-                primary='As Embedded'
-                secondary='Step-level images appear in the test procedure table; test-level images appear after the procedure.'
-              />
-            </ListItem>
-            <ListItem sx={{ pl: 6 }}>
-              <ListItemText
-                primary='As Link'
-                secondary='Office documents are packaged into a ZIP and linked from the STD.'
-              />
-            </ListItem>
-            <ListItem sx={{ pl: 6 }}>
-              <ListItemText
-                primary='Include Attachment Content'
-                secondary='Inline supported document types (Word) directly in the STD.'
-              />
-            </ListItem>
+            <AttachmentsGuideDetails
+              docLabel='STD'
+              placement='Step-level images appear in the test procedure table; test-level images appear after the procedure.'
+            />
           </List>
         </Collapse>
 
@@ -133,7 +120,7 @@ const STDGuide = () => {
             <ListItem sx={{ pl: 6 }}>
               <ListItemText
                 primary='Sort By (Query mode only)'
-                secondary='Set independently for each direction (Req → TC and TC → Req). Query: rows follow the order defined by the selected query. Suite: rows follow the suite order used in the generated test description; for Req → TC, requirements are ordered by their linked test case suite.'
+                secondary='Set independently for each direction (Req → TC and TC → Req). Query: rows follow the order defined by the selected query. TC → Req: Suite orders the rows by the suite order used in the generated test description. Req → TC: Backlog orders the requirements like the backlog (Stack Rank ascending, then ID ascending); the test cases linked to each requirement follow the suite order.'
               />
             </ListItem>
           </List>
