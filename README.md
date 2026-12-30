@@ -53,9 +53,9 @@ src/
 
 ## Prerequisites
 
-- **Node.js** 18+ (Vite 7 and React 19 require modern Node). LTS 20 is recommended.
+- **Node.js** 22 (the version of the image).
 - **npm** (ships with Node) or compatible package manager.
-- **DocGen backend** reachable from the browser. By default the UI calls `http://localhost:30001` or `http://<host>:30001` in non-local deployments.
+- **DocGen backend** (`docgen-api-gate`) reachable from the browser; its address is set at runtime (below).
 - **Object storage** (MinIO/S3 compatible) buckets expected by the backend: `document-forms`, `templates`, and project buckets for generated artifacts.
 - **Azure DevOps PAT** with scopes that cover Projects & Teams, Work Items (read), Test Management, Build (read), Release (read), Git (read). PATs are stored client-side in cookies—treat this environment as trusted.
 
@@ -78,12 +78,17 @@ src/
 - `npm run build` – production bundle under `dist/`.
 - `npm run preview` – serve the production build locally.
 - `npm run lint` – run ESLint over the project.
+- `npm test` – run the Vitest suite.
 
 ## Backend Configuration
 
-- `src/store/constants.jsx` defines `jsonDocument_url`. In development it points to `http://localhost:30001`; in production it resolves to `http://<current-host>:30001`. Adjust this file if your backend lives elsewhere.
-- Container deployments can inject the backend URL by exporting `BACKEND-URL-PLACEHOLDER-ContentControl` before running `src/deployment/env-uri-init.sh`; the script rewrites static assets and starts nginx.
-- All Azure DevOps calls are proxied by the backend. Ensure custom headers `X-Ado-Org-Url` and `X-Ado-PAT` are forwarded as expected.
+The app reads the backend address from `window.APP_CONFIG.JSON_DOCUMENT_URL` at runtime and fails at start without it, so one image serves every environment.
+
+- **Container:** set `JSON_DOCUMENT_URL`. At start, `src/deployment/env-uri-init.sh` writes `config.js`, adds it to `index.html` and starts nginx.
+- **Local development:** serve a `config.js` that defines the same object, or generate one with `src/deployment/inject-config.sh` (`TARGET_DIR` = the folder being served).
+- **Azure DevOps extension:** build the VSIX with the builder image (`src/deployment/dockerfile.vsix-builder`, `run-vsix-builder.sh`, `build-extension-from-container.sh`), which takes its files from a running frontend container.
+
+All Azure DevOps calls go through the backend with the headers `X-Ado-Org-Url` and `X-Ado-PAT`.
 
 ## Using the App
 
@@ -125,15 +130,15 @@ src/
   Reload to apply. Levels fall back to `info` in production builds.
 - MobX logging can be enabled through `mobx-log` if needed; see `DataStore.jsx` for configuration hooks.
 
-## Production Build & Deployment
+## Release and Deployment
 
-1. Produce the static build:
-   ```bash
-   npm run build
-   ```
-2. Serve the contents of `dist/` with your preferred static host (nginx, Azure Static Web Apps, etc.).
-3. If the backend URL differs, run `src/deployment/env-uri-init.sh` during container start to rewrite `BACKEND-URL-PLACEHOLDER-ContentControl` in the compiled JS bundle. The script requires `BACKEND-URL-PLACEHOLDER-ContentControl` to be set and exits otherwise.
-4. Ensure the backend is reachable via HTTPS if the frontend is served securely; update `jsonDocument_url` or the runtime placeholder accordingly.
+```bash
+npm run build      # static bundle in dist/
+```
+
+Today (GitHub Actions, merge to `main`): `release.yml` bumps the version and pushes `elisradevops/docgen-frontend` and `elisradevops/docgen-vsix-builder`. After the move to Azure DevOps Server the pipeline there must do the same and push to the JFrog Docker repository with exact version tags.
+
+Serve the app over HTTPS together with the backend; the sign-in cookies hold the PAT.
 
 ## Troubleshooting
 
@@ -145,10 +150,10 @@ src/
 
 ## Contributing
 
-The repository currently focuses on application code; tests are not yet provisioned. When extending the UI:
+- Change state through MobX actions; don't add a second state library.
+- Keep business logic out of React components.
+- Reuse the theme tokens (`src/theme/tokens.js`), the virtualized lists and `requestQueue.js` (request backpressure to Azure DevOps).
+- Add tests with behaviour changes and run `npm test` and `npm run lint` before a pull request.
+- For UI changes, check the screen in a browser at the widths you support.
 
-- Favor MobX actions for state mutations and respect the established loading flags.
-- Keep selectors and dialogs self-contained; reusable logic lives under `src/utils/` or `components/common/`.
-- Run `npm run lint` before submitting changes.
-
-Happy documenting! 🚀
+How this service fits the rest of DocGen: `docs/system-overview.md` in `docgen-api-gate`.
